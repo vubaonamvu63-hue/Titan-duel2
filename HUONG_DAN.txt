@@ -1,0 +1,12 @@
+ANIME STICK DUEL - TITAN WEAPONS (PWA)
+
+Cach cai tren iPhone:
+1. Can dua toan bo cac file trong thu muc nay len mot hosting HTTPS (vi du GitHub Pages).
+2. Mo dia chi website bang Safari tren iPhone.
+3. Bam nut Chia se -> Them vao man hinh chinh -> Them.
+4. Mo bieu tuong Titan Duel tren man hinh chinh.
+
+Luu y:
+- PWA can duoc phuc vu qua HTTPS; mo truc tiep file index.html khong the cai dat nhu ung dung.
+- Goi nay chua phai ung dung App Store.
+- Neu chi muon choi thu, mo index.html trong trinh duyet.

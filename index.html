@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Titan Duel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Anime Stick Duel - Titan Weapons</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:system-ui,Arial;overflow:hidden}
+#wrap{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:8px}
+h1{font-size:clamp(17px,4vw,25px);margin:0;color:#e7efff}
+#game{width:min(100%,1000px);height:min(67vh,560px);background:linear-gradient(#172d4b 0%,#263d5b 68%,#34465a 68%);border:2px solid #8295b2;border-radius:12px;touch-action:none}
+#hud{width:min(100%,1000px);display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:14px}
+.health{height:12px;background:#39465a;border-radius:10px;overflow:hidden;width:min(34vw,300px);margin-top:4px}.fill{height:100%;width:100%;background:#45dc75}
+.controls{width:min(100%,1000px);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.group{display:flex;gap:7px;flex-wrap:wrap}
+button{border:1px solid #879ab7;background:#263954;color:white;border-radius:12px;padding:12px 15px;font-weight:700;font-size:14px;touch-action:none}
+button:active{background:#496b99;transform:scale(.97)}#hint{font-size:11px;color:#b8c7dc;text-align:center}
+@media(max-width:600px){#game{height:56vh}button{padding:12px 11px;font-size:12px}.controls{align-items:flex-end}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>⚔️ ANIME STICK DUEL — TITAN WEAPONS</h1>
+<div id="hud">
+ <div>🔴 TITAN SPEAKERMAN <div class="health"><div id="hp1" class="fill"></div></div></div>
+ <div style="text-align:right">🔵 TITAN CAMERAMAN <div class="health"><div id="hp2" class="fill"></div></div></div>
+</div>
+<canvas id="game" width="1000" height="560"></canvas>
+<div class="controls">
+ <div class="group"><button id="left">◀</button><button id="right">▶</button><button id="jump">NHẢY</button></div>
+ <div class="group"><button id="attack">TẤN CÔNG</button><button id="switch">ĐỔI VŨ KHÍ TV</button></div>
+</div>
+<div id="hint">Máy tính: A/D di chuyển · W nhảy · Space tấn công · Q đổi kiếm TV | Điện thoại: giữ các nút</div>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+let p1={x:230,y:430,vx:0,vy:0,hp:100,face:1,atk:0,ground:true},p2={x:750,y:430,vx:0,vy:0,hp:100,face:-1,atk:0,ground:true};
+let keys={},weapon='sword',winner='',shake=0;
+const floor=445;
+function bind(id,key){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false))}
+bind('left','left');bind('right','right');bind('jump','jump');bind('attack','attack');
+document.getElementById('switch').onclick=()=>{weapon=weapon==='sword'?'hammer':'sword';document.getElementById('switch').textContent=weapon==='sword'?'ĐỔI SANG BÚA':'ĐỔI SANG KIẾM TV'};
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyQ')weapon=weapon==='sword'?'hammer':'sword'});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+function line(x1,y1,x2,y2,color,w=7){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function circle(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function drawFighter(p,color,kind){
+ let x=p.x,y=p.y,dir=p.face;
+ // Clear, fully visible armored stick-figure character with head, torso, shoulders, arms and legs.
+ ctx.save();
+ // rear leg and front leg
+ line(x-5,y-8,x-18,y+17,color,10);line(x-18,y+17,x-25,y+17,'#dce8f5',7);
+ line(x+5,y-8,x+17,y+16,color,10);line(x+17,y+16,x+25,y+16,'#dce8f5',7);
+ // torso armor
+ ctx.fillStyle=color;ctx.strokeStyle='#eaf4ff';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(x-15,y-52);ctx.lineTo(x+15,y-52);ctx.lineTo(x+13,y-12);ctx.lineTo(x,y-3);ctx.lineTo(x-13,y-12);ctx.closePath();ctx.fill();ctx.stroke();
+ // chest plate / core
+ ctx.fillStyle=kind==='red'?'#ffb0ba':'#b5f7ff';ctx.beginPath();ctx.roundRect(x-7,y-43,14,18,4);ctx.fill();
+ // shoulders
+ circle(x-19,y-47,8,color);circle(x+19,y-47,8,color);
+ // left arm
+ line(x-dir*18,y-45,x-dir*29,y-27,color,9);
+ // weapon arm is aligned with the weapon mount
+ line(x+dir*18,y-45,x+dir*26,y-23,color,10);
+ // head / helmet
+ circle(x,y-72,18,color);ctx.strokeStyle='#f4f8ff';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#15243a';ctx.fillRect(x-12,y-77,24,9);
+ if(kind==='red'){
+   ctx.fillStyle='#ffbdc4';ctx.fillRect(x-9,y-75,18,4);
+   // Speakerman side speaker details
+   ctx.fillStyle='#a71932';ctx.fillRect(x-23,y-78,7,13);ctx.fillRect(x+16,y-78,7,13);
+ }else{
+   ctx.fillStyle='#a8f6ff';ctx.fillRect(x-9,y-75,18,4);
+   ctx.fillStyle='#168ba7';ctx.fillRect(x-22,y-76,5,10);ctx.fillRect(x+17,y-76,5,10);
+ }
+ // Integrated forearm-mounted Speakerman blaster; no hand gripping it.
+ if(kind==='red'){
+   ctx.save();ctx.translate(x+dir*25,y-23);ctx.rotate(dir*.015);
+   ctx.fillStyle='#a91f38';ctx.fillRect(-2,-9,42,18);
+   ctx.fillStyle='#f0445c';ctx.fillRect(13,-12,19,24);
+   ctx.fillStyle='#ff9aaa';ctx.fillRect(35,-5,12,10);
+   ctx.fillStyle='#4b1728';ctx.fillRect(3,-13,12,4);
+   ctx.restore();
+ } else {
+   if(weapon==='hammer'){
+    line(x+dir*25,y-23,x+dir*48,y-18,'#168ca9',9);
+    ctx.save();ctx.translate(x+dir*59,y-20);ctx.rotate(-.18*dir);
+    ctx.fillStyle='#168ca9';ctx.strokeStyle='#baf8ff';ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(-12,-29,38,27,5);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#8af1ff';ctx.fillRect(-5,-24,22,6);ctx.restore();
+   }else{
+    // TV sword: energy blade directly fixed to forearm, with no hilt or handle.
+    ctx.save();ctx.translate(x+dir*25,y-23);ctx.rotate(-.18*dir);
+    ctx.fillStyle='#9c4dff';ctx.shadowColor='#b76cff';ctx.shadowBlur=18;
+    ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(60,-3);ctx.lineTo(76,0);ctx.lineTo(60,3);ctx.lineTo(0,6);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.restore();
+   }
+ }
+ // belt and knee armor accents
+ ctx.fillStyle='#e9f4ff';ctx.fillRect(x-10,y-14,20,4);
+ ctx.restore();
+}
+function hit(attacker,target){if(attacker.atk>0&&attacker.atk<9&&Math.abs(attacker.x-target.x)<105){target.hp=Math.max(0,target.hp-(attacker===p1?1.2:1));target.vx=attacker.face*5;shake=4}}
+function update(){
+ if(!winner){
+  p1.vx=0;if(keys.left||keys.KeyA)p1.vx=-4.2;if(keys.right||keys.KeyD)p1.vx=4.2;
+  if((keys.jump||keys.KeyW)&&p1.ground){p1.vy=-12;p1.ground=false}
+  if(keys.attack||keys.Space){if(p1.atk===0)p1.atk=1}
+  // simple opponent AI
+  p2.face=p2.x>p1.x?-1:1;p2.vx=Math.abs(p2.x-p1.x)>90?p2.face*2.0:0;
+  if(Math.abs(p2.x-p1.x)<105&&Math.random()<.035)p2.atk=1;
+  [p1,p2].forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.55;if(p.y>=floor-15){p.y=floor-15;p.vy=0;p.ground=true}p.x=Math.max(35,Math.min(965,p.x));if(p.atk>0){p.atk++;if(p.atk>18)p.atk=0}});
+  hit(p1,p2);hit(p2,p1);
+  if(p1.hp<=0)winner='TITAN CAMERAMAN THẮNG!';if(p2.hp<=0)winner='TITAN SPEAKERMAN THẮNG!';
+ }
+ document.getElementById('hp1').style.width=p1.hp+'%';document.getElementById('hp2').style.width=p2.hp+'%';
+}
+function render(){
+ ctx.clearRect(0,0,1000,560);
+ // skyline
+ for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#203651':'#1b304a';ctx.fillRect(i*110,250+(i%3)*35,75,195)}
+ ctx.fillStyle='#586b80';ctx.fillRect(0,floor,1000,115);ctx.fillStyle='#9aafc2';ctx.fillRect(0,floor,1000,5);
+ ctx.fillStyle='#d6e4f4';ctx.font='18px system-ui';ctx.fillText('ARENA 01',24,35);
+ drawFighter(p1,'#ff4b5e','red');drawFighter(p2,'#56dff4','blue');
+ if(p1.atk>0&&p1.atk<9){ctx.strokeStyle='#ffb34b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(p1.x+p1.face*35,p1.y-38,45,-.9,.9);ctx.stroke()}
+ if(winner){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,1000,560);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 42px system-ui';ctx.fillText(winner,500,270);ctx.font='20px system-ui';ctx.fillText('Tải lại trang để chơi lại',500,315);ctx.textAlign='left'}
+}
+function loop(){update();render();requestAnimationFrame(loop)}loop();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+</script>
+</body></html>
